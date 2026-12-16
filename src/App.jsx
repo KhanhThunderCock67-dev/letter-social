@@ -1,0 +1,184 @@
+import { useEffect, useState } from "react";
+import Header from "./components/Header";
+import NewsFeed from "./components/NewsFeed";
+import Footer from "./components/Footer";
+import { initialPosts } from "./data/posts";
+
+const NAV_ITEMS = [
+  {
+    id: "home",
+    label: "Bảng tin",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11.3 3.3a1 1 0 0 1 1.4 0l7.5 7a1 1 0 0 1-.7 1.7H18v7a1 1 0 0 1-1 1h-3.5v-5.5h-3V20H7a1 1 0 0 1-1-1v-7H4.5a1 1 0 0 1-.7-1.7l7.5-7Z" />
+      </svg>
+    ),
+  },
+  {
+    id: "explore",
+    label: "Khám phá",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" />
+        <path strokeLinejoin="round" d="m15.5 8.5-2.1 5-5 2.1 2.1-5 5-2.1Z" />
+      </svg>
+    ),
+  },
+  {
+    id: "notifications",
+    label: "Thông báo",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M15 17H5.5a1 1 0 0 1-.8-1.6l1.3-1.8V10a6 6 0 1 1 12 0v3.6l1.3 1.8a1 1 0 0 1-.8 1.6H15Zm-5 0a2 2 0 1 0 4 0"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: "profile",
+    label: "Hồ sơ",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <circle cx="12" cy="8.5" r="3.5" />
+        <path strokeLinecap="round" d="M5.5 19.5c1.2-3.2 3.8-4.8 6.5-4.8s5.3 1.6 6.5 4.8" />
+      </svg>
+    ),
+  },
+  {
+    id: "settings",
+    label: "Cài đặt",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+        />
+      </svg>
+    ),
+  },
+];
+
+function App() {
+  const [posts, setPosts] = useState(initialPosts);
+  const [showFeed, setShowFeed] = useState(true);
+  const [search, setSearch] = useState("");
+  const [activeNav, setActiveNav] = useState("home");
+  console.log("Render App");
+
+  function handleLike(id) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === id ? { ...post, likes: post.likes + 1 } : post
+      )
+    );
+  }
+
+  useEffect(() => {
+    document.title = `Letters Social - ${posts.length} bài viết`;
+  }, [posts.length]);
+
+  const keyword = search.trim().toLowerCase();
+  const visiblePosts = keyword
+    ? posts.filter(
+        (post) =>
+          post.author.toLowerCase().includes(keyword) ||
+          post.content.toLowerCase().includes(keyword)
+      )
+    : posts;
+
+  return (
+    <div className="canvas">
+      <div className="canvas-blob blob-left" aria-hidden="true" />
+      <div className="canvas-blob blob-right" aria-hidden="true" />
+      <div className="canvas-spark spark-1" aria-hidden="true" />
+      <div className="canvas-spark spark-2" aria-hidden="true" />
+      <div className="canvas-spark spark-3" aria-hidden="true" />
+
+      <div className="app-shell">
+        <aside className="sidebar" aria-label="Thanh điều hướng">
+          <div className="sidebar-brand" title="Letters Social Mini">
+            <span className="brand-drop" />
+          </div>
+
+          <nav className="sidebar-nav">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`sidebar-btn ${activeNav === item.id ? "is-active" : ""}`}
+                onClick={() => setActiveNav(item.id)}
+                aria-label={item.label}
+                title={item.label}
+              >
+                {item.icon}
+              </button>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            className="sidebar-btn sidebar-bottom"
+            onClick={() => setShowFeed((prev) => !prev)}
+            aria-label={showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+            title={showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"
+              />
+            </svg>
+          </button>
+        </aside>
+
+        <div className="app-content">
+          <Header
+            search={search}
+            onSearchChange={setSearch}
+            showFeed={showFeed}
+            onToggleFeed={() => setShowFeed((prev) => !prev)}
+          />
+
+          <main className="page">
+            {showFeed ? (
+              <NewsFeed posts={visiblePosts} onLike={handleLike} />
+            ) : (
+              <div className="feed-hidden-state">
+                <div className="hidden-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.7 10.7 0 0 1 12 4.9c4.7 0 8.6 3.1 9.8 7.1a11 11 0 0 1-2.5 4.2M6.3 6.3A10.6 10.6 0 0 0 2.2 12c1.2 4 5.1 7.1 9.8 7.1 1.6 0 3.1-.4 4.5-1"
+                    />
+                  </svg>
+                </div>
+                <h2>Bảng tin đang tạm ẩn</h2>
+                <p>
+                  Component <code>NewsFeed</code> đã được unmount. Nhấn nút bên dưới để hiển thị lại bảng tin và quan sát vòng đời <code>useEffect</code>.
+                </p>
+                <button
+                  type="button"
+                  className="toggle-feed-btn"
+                  onClick={() => setShowFeed(true)}
+                >
+                  Hiện bảng tin
+                </button>
+              </div>
+            )}
+          </main>
+
+          <Footer />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default App;
