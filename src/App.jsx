@@ -5,6 +5,8 @@ import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
 
+const STORAGE_KEY = "letters-social-posts-v2";
+
 const NAV_ITEMS = [
   {
     id: "home",
@@ -66,28 +68,53 @@ const NAV_ITEMS = [
 
 const NEW_POST_SCENES = ["hills", "peaks", "valley", "sunset"];
 
+function getCurrentTime() {
+  return new Date().toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function loadSavedPosts() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return initialPosts;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialPosts;
+  } catch {
+    return initialPosts;
+  }
+}
+
 function App() {
-  const [posts, setPosts] = useState(initialPosts);
+  const [posts, setPosts] = useState(loadSavedPosts);
   const [showFeed, setShowFeed] = useState(true);
   const [search, setSearch] = useState("");
   const [activeNav, setActiveNav] = useState("home");
   console.log("Render App");
 
-  function handleAddPost(newPostData) {
-    const now = new Date();
-    const formattedTime = now.toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    } catch (error) {
+      console.warn(
+        "Không thể lưu bài viết vào localStorage (bộ nhớ trình duyệt có thể đã đầy):",
+        error
+      );
+    }
+  }, [posts]);
 
+  function handleAddPost(newPostData) {
     const newPost = {
       id: Date.now(),
       author: newPostData.author,
       topic: newPostData.topic,
-      time: formattedTime,
+      time: getCurrentTime(),
       content: newPostData.content,
+      image: newPostData.image || "",
       likes: 0,
-      comments: 0,
+      liked: false,
+      comments: [],
       variant: "featured",
       scene: NEW_POST_SCENES[posts.length % NEW_POST_SCENES.length],
     };
@@ -98,10 +125,48 @@ function App() {
 
   function handleLike(id) {
     setPosts((prev) =>
-      prev.map((post) =>
-        post.id === id ? { ...post, likes: post.likes + 1 } : post
-      )
+      prev.map((post) => {
+        if (post.id !== id) return post;
+        const nextLiked = !post.liked;
+        return {
+          ...post,
+          liked: nextLiked,
+          likes: nextLiked ? post.likes + 1 : Math.max(0, post.likes - 1),
+        };
+      })
     );
+  }
+
+  function handleAddComment(postId, commentData) {
+    const newComment = {
+      id: Date.now(),
+      author: commentData.author,
+      text: commentData.text,
+      time: getCurrentTime(),
+    };
+
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        const currentComments = Array.isArray(post.comments)
+          ? post.comments
+          : [];
+        return {
+          ...post,
+          comments: [...currentComments, newComment],
+        };
+      })
+    );
+  }
+
+  function handleResetPosts() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+    setPosts(initialPosts);
+    setSearch("");
   }
 
   useEffect(() => {
@@ -176,7 +241,12 @@ function App() {
             <CreatePostForm onAddPost={handleAddPost} />
 
             {showFeed ? (
-              <NewsFeed posts={visiblePosts} onLike={handleLike} />
+              <NewsFeed
+                posts={visiblePosts}
+                onLike={handleLike}
+                onAddComment={handleAddComment}
+                onResetPosts={handleResetPosts}
+              />
             ) : (
               <div className="feed-hidden-state">
                 <div className="hidden-icon" aria-hidden="true">

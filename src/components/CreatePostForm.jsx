@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const MAX_CONTENT_LENGTH = 250;
+const MAX_IMAGE_SIZE_MB = 5;
+const MAX_IMAGE_WIDTH = 960;
+const IMAGE_QUALITY = 0.78;
 
 // Hàm khử trùng và chuẩn hóa chuỗi đầu vào
 function sanitizeText(rawText) {
@@ -10,11 +13,59 @@ function sanitizeText(rawText) {
     .trim(); // Xóa khoảng trắng dư ở đầu và cuối
 }
 
+// Thu gọn và nén ảnh trước khi lưu để tiết kiệm dung lượng localStorage
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh."));
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== "string") {
+        reject(new Error("Dữ liệu ảnh không hợp lệ."));
+        return;
+      }
+
+      // Giữ nguyên GIF/SVG để không mất hiệu ứng động hoặc vector
+      if (file.type === "image/gif" || file.type === "image/svg+xml") {
+        resolve(dataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const scale =
+          img.width > MAX_IMAGE_WIDTH ? MAX_IMAGE_WIDTH / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/jpeg", IMAGE_QUALITY);
+        resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function CreatePostForm({ onAddPost }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
+  const [image, setImage] = useState("");
+  const [imageName, setImageName] = useState("");
   const [errors, setErrors] = useState({});
+  const fileInputRef = useRef(null);
 
   function validateForm(cleanAuthor, cleanContent) {
     const nextErrors = {};
@@ -36,6 +87,48 @@ function CreatePostForm({ onAddPost }) {
     return nextErrors;
   }
 
+  async function handleImageChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setErrors((prev) => ({
+        ...prev,
+        image: "Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF...).",
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
+      setErrors((prev) => ({
+        ...prev,
+        image: `Kích thước ảnh không được vượt quá ${MAX_IMAGE_SIZE_MB}MB.`,
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    try {
+      const optimizedDataUrl = await compressImage(file);
+      setImage(optimizedDataUrl);
+      setImageName(file.name);
+      setErrors((prev) => ({ ...prev, image: "" }));
+    } catch {
+      setErrors((prev) => ({
+        ...prev,
+        image: "Không thể xử lý tệp ảnh này. Vui lòng thử ảnh khác.",
+      }));
+    }
+  }
+
+  function handleRemoveImage() {
+    setImage("");
+    setImageName("");
+    setErrors((prev) => ({ ...prev, image: "" }));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
 
@@ -55,13 +148,17 @@ function CreatePostForm({ onAddPost }) {
       author: cleanAuthor,
       topic,
       content: cleanContent,
+      image,
     });
 
     // Bước 4: Đặt lại form về trạng thái ban đầu
     setAuthor("");
     setTopic("React");
     setContent("");
+    setImage("");
+    setImageName("");
     setErrors({});
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   const isOverLimit = content.length > MAX_CONTENT_LENGTH;
@@ -72,7 +169,7 @@ function CreatePostForm({ onAddPost }) {
         <div>
           <h2>Tạo bài viết mới</h2>
           <p className="post-form-subtitle">
-            Chia sẻ ghi chú học tập với lớp Ứng dụng Web
+            Chia sẻ ghi chú và hình ảnh học tập (tự động lưu vào trình duyệt)
           </p>
         </div>
         <span className="form-mode-pill">Controlled Form</span>
@@ -137,7 +234,44 @@ function CreatePostForm({ onAddPost }) {
           )}
         </div>
 
+        {image && (
+          <div className="image-preview">
+            <img src={image} alt={`Xem trước ${imageName}`} />
+            <div className="image-preview-bar">
+              <span>{imageName}</span>
+              <button
+                type="button"
+                className="remove-image-btn"
+                onClick={handleRemoveImage}
+              >
+                Xóa ảnh
+              </button>
+            </div>
+          </div>
+        )}
+
+        {errors.image && <small className="error-text">{errors.image}</small>}
+
         <div className="form-actions">
+          <div className="upload-trigger-wrap">
+            <input
+              ref={fileInputRef}
+              id="post-image"
+              type="file"
+              accept="image/*"
+              className="sr-only-input"
+              onChange={handleImageChange}
+            />
+            <label htmlFor="post-image" className="upload-image-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m21 15-4.5-4.5L7 20" />
+              </svg>
+              <span>{image ? "Đổi hình ảnh" : "Thêm hình ảnh"}</span>
+            </label>
+          </div>
+
           <button type="submit" className="submit-post-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" />

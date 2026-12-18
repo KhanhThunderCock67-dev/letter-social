@@ -1,3 +1,12 @@
+import { useState } from "react";
+
+function sanitizeComment(rawText) {
+  return rawText
+    .replace(/<[^>]*>/g, "")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "LS";
@@ -46,9 +55,36 @@ function SceneIllustration({ scene = "peaks", compact = false }) {
   );
 }
 
-function PostCard({ post, onLike }) {
+function PostCard({ post, onLike, onAddComment }) {
   console.log("Render PostCard:", post.id);
-  const isCompact = post.variant === "compact";
+
+  const [showComments, setShowComments] = useState(false);
+  const [commentAuthor, setCommentAuthor] = useState("");
+  const [commentText, setCommentText] = useState("");
+  const [commentError, setCommentError] = useState("");
+
+  const commentsList = Array.isArray(post.comments) ? post.comments : [];
+  const isCompact = post.variant === "compact" && !post.image;
+  const isLiked = Boolean(post.liked);
+
+  function handleCommentSubmit(e) {
+    e.preventDefault();
+    const cleanText = sanitizeComment(commentText);
+    const cleanAuthor = sanitizeComment(commentAuthor) || "Bạn";
+
+    if (!cleanText) {
+      setCommentError("Vui lòng nhập nội dung bình luận.");
+      return;
+    }
+
+    onAddComment?.(post.id, {
+      author: cleanAuthor,
+      text: cleanText,
+    });
+
+    setCommentText("");
+    setCommentError("");
+  }
 
   return (
     <article className={`post-card ${isCompact ? "is-compact" : ""}`}>
@@ -83,7 +119,18 @@ function PostCard({ post, onLike }) {
           </span>
         </div>
 
-        {isCompact ? (
+        {post.image ? (
+          <>
+            <div className="post-photo-wrap">
+              <img
+                className="post-photo"
+                src={post.image}
+                alt={`Hình ảnh bài viết của ${post.author}`}
+              />
+            </div>
+            <p className="post-content">{post.content}</p>
+          </>
+        ) : isCompact ? (
           <div className="post-compact-body">
             <SceneIllustration scene={post.scene} compact />
             <p className="post-content">{post.content}</p>
@@ -99,21 +146,41 @@ function PostCard({ post, onLike }) {
       <div className="post-actions">
         <button
           type="button"
-          className="action-like"
+          className={`action-like ${isLiked ? "is-liked" : ""}`}
           onClick={() => onLike(post.id)}
+          aria-pressed={isLiked}
+          title={isLiked ? "Nhấn để bỏ thích" : "Nhấn để thích bài viết"}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M2 10.5A1.5 1.5 0 0 1 3.5 9H6v11H3.5A1.5 1.5 0 0 1 2 18.5v-8Zm6-1.4 3.4-5.7A1.6 1.6 0 0 1 14 4.2V8h5.2a2 2 0 0 1 2 2.4l-1.3 7.3A2.5 2.5 0 0 1 17.4 20H8V9.1Z" />
+          <svg
+            viewBox="0 0 24 24"
+            fill={isLiked ? "currentColor" : "none"}
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Zm0 0 3.3-6.1A1.6 1.6 0 0 1 13.2 4.7V9h5.3a2 2 0 0 1 2 2.4l-1.2 6.8a2.3 2.3 0 0 1-2.3 1.8H7"
+            />
           </svg>
-          <span>{post.likes} lượt thích</span>
+          <span>
+            {isLiked ? "Đã thích" : "Thích"} ({post.likes})
+          </span>
         </button>
 
-        <div className="action-comment" title="Bình luận">
+        <button
+          type="button"
+          className={`action-comment ${showComments ? "is-open" : ""}`}
+          onClick={() => setShowComments((prev) => !prev)}
+          aria-expanded={showComments}
+          title="Xem và viết bình luận"
+        >
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H11l-4.2 3.2A.75.75 0 0 1 5.6 18.6V16H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" />
           </svg>
-          <span>{post.comments ?? 0}</span>
-        </div>
+          <span>{commentsList.length}</span>
+        </button>
 
         <button
           type="button"
@@ -136,6 +203,63 @@ function PostCard({ post, onLike }) {
           </svg>
         </button>
       </div>
+
+      {showComments && (
+        <div className="comments-panel">
+          {commentsList.length === 0 ? (
+            <p className="comments-empty">
+              Chưa có bình luận nào. Hãy là người đầu tiên!
+            </p>
+          ) : (
+            <ul className="comments-list">
+              {commentsList.map((comment) => (
+                <li key={comment.id} className="comment-item">
+                  <span className="comment-avatar" aria-hidden="true">
+                    {getInitials(comment.author)}
+                  </span>
+                  <div className="comment-bubble">
+                    <div className="comment-meta">
+                      <strong>{comment.author}</strong>
+                      <span>{comment.time}</span>
+                    </div>
+                    <p>{comment.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form onSubmit={handleCommentSubmit} className="comment-form" noValidate>
+            <input
+              type="text"
+              className="comment-author-input"
+              placeholder="Tên bạn..."
+              value={commentAuthor}
+              onChange={(e) => setCommentAuthor(e.target.value)}
+              aria-label="Tên người bình luận"
+            />
+            <div className="comment-input-row">
+              <input
+                type="text"
+                className={`comment-text-input ${commentError ? "is-invalid" : ""}`}
+                placeholder="Viết bình luận..."
+                value={commentText}
+                onChange={(e) => {
+                  setCommentText(e.target.value);
+                  if (commentError) setCommentError("");
+                }}
+                aria-label="Nội dung bình luận"
+              />
+              <button type="submit" className="comment-submit-btn">
+                Gửi
+              </button>
+            </div>
+            {commentError && (
+              <small className="error-text">{commentError}</small>
+            )}
+          </form>
+        </div>
+      )}
     </article>
   );
 }
