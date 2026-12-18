@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Header from "./components/Header";
+import CreatePostForm from "./components/CreatePostForm";
 import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
@@ -63,12 +64,37 @@ const NAV_ITEMS = [
   },
 ];
 
+const NEW_POST_SCENES = ["hills", "peaks", "valley", "sunset"];
+
 function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
   const [search, setSearch] = useState("");
   const [activeNav, setActiveNav] = useState("home");
   console.log("Render App");
+
+  function handleAddPost(newPostData) {
+    const now = new Date();
+    const formattedTime = now.toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const newPost = {
+      id: Date.now(),
+      author: newPostData.author,
+      topic: newPostData.topic,
+      time: formattedTime,
+      content: newPostData.content,
+      likes: 0,
+      comments: 0,
+      variant: "featured",
+      scene: NEW_POST_SCENES[posts.length % NEW_POST_SCENES.length],
+    };
+
+    // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến
+    setPosts((prev) => [newPost, ...prev]);
+  }
 
   function handleLike(id) {
     setPosts((prev) =>
@@ -87,7 +113,8 @@ function App() {
     ? posts.filter(
         (post) =>
           post.author.toLowerCase().includes(keyword) ||
-          post.content.toLowerCase().includes(keyword)
+          post.content.toLowerCase().includes(keyword) ||
+          (post.topic && post.topic.toLowerCase().includes(keyword))
       )
     : posts;
 
@@ -146,6 +173,8 @@ function App() {
           />
 
           <main className="page">
+            <CreatePostForm onAddPost={handleAddPost} />
+
             {showFeed ? (
               <NewsFeed posts={visiblePosts} onLike={handleLike} />
             ) : (

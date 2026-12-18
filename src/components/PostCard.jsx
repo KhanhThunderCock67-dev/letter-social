@@ -1,3 +1,10 @@
+function getInitials(name = "") {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "LS";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function SceneIllustration({ scene = "peaks", compact = false }) {
   const palettes = {
     peaks: { bg: "#edf2fb", back: "#d6e0f5", front: "#c3d2f0", sun: "#cfd9ef" },
@@ -56,10 +63,15 @@ function PostCard({ post, onLike }) {
               }}
               aria-hidden="true"
             >
-              {post.initials || post.author.slice(0, 2).toUpperCase()}
+              {post.initials || getInitials(post.author)}
             </span>
             <div className="post-author-info">
-              <strong>{post.author}</strong>
+              <div className="post-author-row">
+                <strong>{post.author}</strong>
+                {post.topic && (
+                  <span className="topic-badge">{post.topic}</span>
+                )}
+              </div>
               <span>{post.time} · Hôm nay</span>
             </div>
           </div>
@@ -100,7 +112,7 @@ function PostCard({ post, onLike }) {
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H11l-4.2 3.2A.75.75 0 0 1 5.6 18.6V16H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" />
           </svg>
-          <span>{post.comments ?? 10}</span>
+          <span>{post.comments ?? 0}</span>
         </div>
 
         <button
