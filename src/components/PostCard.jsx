@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+const LONG_POST_THRESHOLD = 120;
+
 function sanitizeComment(rawText) {
   return rawText
     .replace(/<[^>]*>/g, "")
@@ -58,6 +60,8 @@ function SceneIllustration({ scene = "peaks", compact = false }) {
 function PostCard({ post, onLike, onAddComment }) {
   console.log("Render PostCard:", post.id);
 
+  // Bài 3 (Buổi 7): Xem thêm / Thu gọn bài viết dài
+  const [expanded, setExpanded] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [commentAuthor, setCommentAuthor] = useState("");
   const [commentText, setCommentText] = useState("");
@@ -66,6 +70,12 @@ function PostCard({ post, onLike, onAddComment }) {
   const commentsList = Array.isArray(post.comments) ? post.comments : [];
   const isCompact = post.variant === "compact" && !post.image;
   const isLiked = Boolean(post.liked);
+  const isLongPost = post.content.length > LONG_POST_THRESHOLD;
+
+  const displayedContent =
+    expanded || !isLongPost
+      ? post.content
+      : post.content.slice(0, LONG_POST_THRESHOLD) + "...";
 
   function handleCommentSubmit(e) {
     e.preventDefault();
@@ -128,17 +138,46 @@ function PostCard({ post, onLike, onAddComment }) {
                 alt={`Hình ảnh bài viết của ${post.author}`}
               />
             </div>
-            <p className="post-content">{post.content}</p>
+            <p className="post-content">{displayedContent}</p>
+            {isLongPost && (
+              <button
+                type="button"
+                className="expand-btn"
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? "Thu gọn" : "Xem thêm"}
+              </button>
+            )}
           </>
         ) : isCompact ? (
           <div className="post-compact-body">
             <SceneIllustration scene={post.scene} compact />
-            <p className="post-content">{post.content}</p>
+            <div className="post-compact-text">
+              <p className="post-content">{displayedContent}</p>
+              {isLongPost && (
+                <button
+                  type="button"
+                  className="expand-btn"
+                  onClick={() => setExpanded((v) => !v)}
+                >
+                  {expanded ? "Thu gọn" : "Xem thêm"}
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <>
             <SceneIllustration scene={post.scene} />
-            <p className="post-content">{post.content}</p>
+            <p className="post-content">{displayedContent}</p>
+            {isLongPost && (
+              <button
+                type="button"
+                className="expand-btn"
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? "Thu gọn" : "Xem thêm"}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -151,21 +190,8 @@ function PostCard({ post, onLike, onAddComment }) {
           aria-pressed={isLiked}
           title={isLiked ? "Nhấn để bỏ thích" : "Nhấn để thích bài viết"}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill={isLiked ? "currentColor" : "none"}
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Zm0 0 3.3-6.1A1.6 1.6 0 0 1 13.2 4.7V9h5.3a2 2 0 0 1 2 2.4l-1.2 6.8a2.3 2.3 0 0 1-2.3 1.8H7"
-            />
-          </svg>
           <span>
-            {isLiked ? "Đã thích" : "Thích"} ({post.likes})
+            {isLiked ? "♥ Đã thích" : "♡ Thích"} ({post.likes})
           </span>
         </button>
 

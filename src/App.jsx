@@ -5,7 +5,15 @@ import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
 
-const STORAGE_KEY = "letters-social-posts-v2";
+const STORAGE_KEY = "letters-social-posts-v3";
+
+const TOPIC_OPTIONS = [
+  "Tất cả",
+  "React",
+  "JavaScript",
+  "UI/UX",
+  "Chia sẻ học tập",
+];
 
 const NAV_ITEMS = [
   {
@@ -89,6 +97,10 @@ function loadSavedPosts() {
 function App() {
   const [posts, setPosts] = useState(loadSavedPosts);
   const [showFeed, setShowFeed] = useState(true);
+  // Bài 2, 4, 5 (Buổi 7): Conditional Rendering states
+  const [showForm, setShowForm] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [likedOnly, setLikedOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [activeNav, setActiveNav] = useState("home");
   console.log("Render App");
@@ -124,16 +136,16 @@ function App() {
   }
 
   function handleLike(id) {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== id) return post;
-        const nextLiked = !post.liked;
-        return {
-          ...post,
-          liked: nextLiked,
-          likes: nextLiked ? post.likes + 1 : Math.max(0, post.likes - 1),
-        };
-      })
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: Math.max(0, post.likes + (post.liked ? -1 : 1)),
+            }
+          : post
+      )
     );
   }
 
@@ -159,6 +171,12 @@ function App() {
     );
   }
 
+  function handleClearFilters() {
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+    setSearch("");
+  }
+
   function handleResetPosts() {
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -166,7 +184,7 @@ function App() {
       // Bỏ qua nếu trình duyệt chặn localStorage
     }
     setPosts(initialPosts);
-    setSearch("");
+    handleClearFilters();
   }
 
   useEffect(() => {
@@ -174,14 +192,20 @@ function App() {
   }, [posts.length]);
 
   const keyword = search.trim().toLowerCase();
-  const visiblePosts = keyword
-    ? posts.filter(
-        (post) =>
-          post.author.toLowerCase().includes(keyword) ||
-          post.content.toLowerCase().includes(keyword) ||
-          (post.topic && post.topic.toLowerCase().includes(keyword))
-      )
-    : posts;
+  const filteredPosts = posts.filter((post) => {
+    const matchTopic =
+      selectedTopic === "Tất cả" || post.topic === selectedTopic;
+    const matchLiked = !likedOnly || post.liked;
+    const matchSearch =
+      !keyword ||
+      post.author.toLowerCase().includes(keyword) ||
+      post.content.toLowerCase().includes(keyword) ||
+      (post.topic && post.topic.toLowerCase().includes(keyword));
+    return matchTopic && matchLiked && matchSearch;
+  });
+
+  const hasActiveFilter =
+    selectedTopic !== "Tất cả" || likedOnly || Boolean(keyword);
 
   return (
     <div className="canvas">
@@ -238,11 +262,58 @@ function App() {
           />
 
           <main className="page">
-            <CreatePostForm onAddPost={handleAddPost} />
+            <div className="controls-bar">
+              <button
+                type="button"
+                className={`create-toggle-btn ${showForm ? "is-open" : ""}`}
+                onClick={() => setShowForm((v) => !v)}
+              >
+                {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+              </button>
+
+              <div className="filter-group">
+                <div className="topic-filter-wrap">
+                  <label htmlFor="topic-filter">Chủ đề:</label>
+                  <select
+                    id="topic-filter"
+                    value={selectedTopic}
+                    onChange={(e) => setSelectedTopic(e.target.value)}
+                  >
+                    {TOPIC_OPTIONS.map((topic) => (
+                      <option key={topic} value={topic}>
+                        {topic}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="liked-filter">
+                  <input
+                    type="checkbox"
+                    checked={likedOnly}
+                    onChange={(e) => setLikedOnly(e.target.checked)}
+                  />
+                  <span>Chỉ xem bài đã thích</span>
+                </label>
+
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    className="clear-filter-btn"
+                    onClick={handleClearFilters}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showForm && <CreatePostForm onAddPost={handleAddPost} />}
 
             {showFeed ? (
               <NewsFeed
-                posts={visiblePosts}
+                posts={filteredPosts}
+                totalPosts={posts.length}
                 onLike={handleLike}
                 onAddComment={handleAddComment}
                 onResetPosts={handleResetPosts}
