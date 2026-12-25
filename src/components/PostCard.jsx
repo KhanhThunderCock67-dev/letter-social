@@ -2,6 +2,14 @@ import { useState } from "react";
 
 const LONG_POST_THRESHOLD = 120;
 
+const REACTIONS = [
+  { id: "like", emoji: "👍", label: "Thích" },
+  { id: "love", emoji: "❤️", label: "Yêu thích" },
+  { id: "haha", emoji: "😄", label: "Haha" },
+  { id: "wow", emoji: "😮", label: "Wow" },
+  { id: "sad", emoji: "😢", label: "Buồn" },
+];
+
 function sanitizeComment(rawText) {
   return rawText
     .replace(/<[^>]*>/g, "")
@@ -16,61 +24,134 @@ function getInitials(name = "") {
   return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function SceneIllustration({ scene = "peaks", compact = false }) {
-  const palettes = {
-    peaks: { bg: "#edf2fb", back: "#d6e0f5", front: "#c3d2f0", sun: "#cfd9ef" },
-    hills: { bg: "#eef1fc", back: "#dcd7fa", front: "#c7c3f4", sun: "#d5d3f7" },
-    sunset: { bg: "#edf4fb", back: "#d3e4f7", front: "#bcd4f2", sun: "#c9ddf5" },
-    valley: { bg: "#f1effd", back: "#dfd8fb", front: "#ccc2f6", sun: "#d9d2fa" },
+function PostArtwork({ scene = "react-laptop" }) {
+  const themes = {
+    "react-laptop": {
+      bg1: "#0f172a",
+      bg2: "#1e293b",
+      accent: "#38bdf8",
+      accent2: "#6366f1",
+      label: "React 19 · Vite",
+      sub: "Component & Conditional Rendering",
+    },
+    "team-code": {
+      bg1: "#1e1b4b",
+      bg2: "#312e81",
+      accent: "#a5b4fc",
+      accent2: "#38bdf8",
+      label: "Component Architecture",
+      sub: "Tái sử dụng giao diện linh hoạt",
+    },
+    "coffee-code": {
+      bg1: "#1c1917",
+      bg2: "#292524",
+      accent: "#fbbf24",
+      accent2: "#38bdf8",
+      label: "Props & One-Way Flow",
+      sub: "Truyền dữ liệu từ cha xuống con",
+    },
+    "dual-monitor": {
+      bg1: "#170f2e",
+      bg2: "#2e1065",
+      accent: "#c084fc",
+      accent2: "#60a5fa",
+      label: "Immutable React State",
+      sub: "useState · filter() · map()",
+    },
+    "study-group": {
+      bg1: "#0f2942",
+      bg2: "#1e3a8a",
+      accent: "#60a5fa",
+      accent2: "#34d399",
+      label: "Letters Social Mini 3.0",
+      sub: "Lớp Ứng dụng Web · Thực hành",
+    },
   };
 
-  const c = palettes[scene] || palettes.peaks;
+  const t = themes[scene] || themes["react-laptop"];
 
   return (
-    <div className={compact ? "post-thumb" : "post-media"} aria-hidden="true">
-      <svg
-        viewBox={compact ? "0 0 80 64" : "0 0 320 128"}
-        preserveAspectRatio="none"
-      >
-        <rect width="100%" height="100%" fill={c.bg} />
-        {compact ? (
-          <>
-            <circle cx="54" cy="20" r="6" fill={c.sun} />
-            <path d="M0 54 L26 28 L48 48 L62 34 L80 54 L80 64 L0 64 Z" fill={c.back} />
-            <path d="M0 64 L32 36 L60 64 Z" fill={c.front} />
-          </>
-        ) : (
-          <>
-            <circle cx="186" cy="36" r="11" fill={c.sun} />
-            <path
-              d="M0 112 L78 52 L148 98 L226 42 L320 104 L320 128 L0 128 Z"
-              fill={c.back}
-            />
-            <path
-              d="M0 128 L98 62 L178 118 L244 74 L320 128 Z"
-              fill={c.front}
-            />
-          </>
-        )}
+    <div className="post-artwork" aria-hidden="true">
+      <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id={`bg-${scene}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={t.bg1} />
+            <stop offset="100%" stopColor={t.bg2} />
+          </linearGradient>
+        </defs>
+        <rect width="640" height="280" fill={`url(#bg-${scene})`} />
+        <circle cx="540" cy="48" r="110" fill={t.accent2} opacity="0.16" />
+        <circle cx="95" cy="245" r="95" fill={t.accent} opacity="0.14" />
+
+        {/* Stylized laptop / IDE frame */}
+        <rect
+          x="130"
+          y="46"
+          width="380"
+          height="188"
+          rx="14"
+          fill="#0b1120"
+          stroke={t.accent}
+          strokeOpacity="0.35"
+          strokeWidth="1.5"
+        />
+        <circle cx="152" cy="64" r="4.5" fill="#f87171" />
+        <circle cx="167" cy="64" r="4.5" fill="#fbbf24" />
+        <circle cx="182" cy="64" r="4.5" fill="#34d399" />
+
+        {/* Atom / code accent */}
+        <g transform="translate(215, 146)" stroke={t.accent} strokeWidth="2.2" fill="none">
+          <circle cx="0" cy="0" r="6" fill={t.accent} stroke="none" />
+          <ellipse cx="0" cy="0" rx="34" ry="13" />
+          <ellipse cx="0" cy="0" rx="34" ry="13" transform="rotate(60)" />
+          <ellipse cx="0" cy="0" rx="34" ry="13" transform="rotate(120)" />
+        </g>
+
+        {/* Code bars */}
+        <rect x="275" y="108" width="160" height="10" rx="5" fill={t.accent} opacity="0.85" />
+        <rect x="275" y="130" width="195" height="8" rx="4" fill="#e2e8f0" opacity="0.45" />
+        <rect x="275" y="148" width="140" height="8" rx="4" fill={t.accent2} opacity="0.7" />
+        <rect x="275" y="166" width="175" height="8" rx="4" fill="#94a3b8" opacity="0.4" />
+        <rect x="275" y="186" width="96" height="20" rx="10" fill={t.accent} opacity="0.22" />
+        <text
+          x="320"
+          y="258"
+          textAnchor="middle"
+          fill="#cbd5e1"
+          fontSize="13"
+          fontWeight="600"
+          fontFamily="Plus Jakarta Sans, sans-serif"
+          opacity="0.85"
+        >
+          {t.label} — {t.sub}
+        </text>
       </svg>
     </div>
   );
 }
 
-function PostCard({ post, onLike, onAddComment }) {
+function PostCard({
+  post,
+  onLike,
+  onReact,
+  onToggleSave,
+  onAddComment,
+  onDeleteComment,
+}) {
   console.log("Render PostCard:", post.id);
 
-  // Bài 3 (Buổi 7): Xem thêm / Thu gọn bài viết dài
+  const commentsList = Array.isArray(post.comments) ? post.comments : [];
   const [expanded, setExpanded] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-  const [commentAuthor, setCommentAuthor] = useState("");
+  const [showReactions, setShowReactions] = useState(post.id === 1);
+  const [showComments, setShowComments] = useState(commentsList.length > 0);
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState("");
 
-  const commentsList = Array.isArray(post.comments) ? post.comments : [];
-  const isCompact = post.variant === "compact" && !post.image;
   const isLiked = Boolean(post.liked);
+  const isSaved = Boolean(post.saved);
   const isLongPost = post.content.length > LONG_POST_THRESHOLD;
+  const activeReaction =
+    REACTIONS.find((r) => r.id === post.reaction) || REACTIONS[0];
 
   const displayedContent =
     expanded || !isLongPost
@@ -80,7 +161,6 @@ function PostCard({ post, onLike, onAddComment }) {
   function handleCommentSubmit(e) {
     e.preventDefault();
     const cleanText = sanitizeComment(commentText);
-    const cleanAuthor = sanitizeComment(commentAuthor) || "Bạn";
 
     if (!cleanText) {
       setCommentError("Vui lòng nhập nội dung bình luận.");
@@ -88,202 +168,240 @@ function PostCard({ post, onLike, onAddComment }) {
     }
 
     onAddComment?.(post.id, {
-      author: cleanAuthor,
+      author: "Nguyễn Khánh",
       text: cleanText,
     });
 
     setCommentText("");
     setCommentError("");
+    setShowComments(true);
   }
 
   return (
-    <article className={`post-card ${isCompact ? "is-compact" : ""}`}>
-      <div className="post-card-top">
-        <div className="post-meta">
-          <div className="post-author-group">
-            <span
-              className="post-avatar"
-              style={{
-                backgroundColor: post.avatarBg || "#dbeafe",
-                color: post.avatarColor || "#1d4ed8",
-              }}
-              aria-hidden="true"
-            >
-              {post.initials || getInitials(post.author)}
-            </span>
-            <div className="post-author-info">
-              <div className="post-author-row">
-                <strong>{post.author}</strong>
-                {post.topic && (
-                  <span className="topic-badge">{post.topic}</span>
-                )}
-              </div>
-              <span>{post.time} · Hôm nay</span>
-            </div>
-          </div>
+    <article className="post-card">
+      <div className="post-card-head">
+        <span
+          className="post-avatar"
+          style={{
+            backgroundColor: post.avatarBg || "#dbeafe",
+            color: post.avatarColor || "#1d4ed8",
+          }}
+          aria-hidden="true"
+        >
+          {post.initials || getInitials(post.author)}
+        </span>
 
-          <span className="post-more" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+        <div className="post-head-info">
+          <div className="post-head-row">
+            <strong className="post-author">{post.author}</strong>
+            {post.topic && <span className="topic-badge">{post.topic}</span>}
+          </div>
+          <span className="post-time">{post.time}</span>
         </div>
-
-        {post.image ? (
-          <>
-            <div className="post-photo-wrap">
-              <img
-                className="post-photo"
-                src={post.image}
-                alt={`Hình ảnh bài viết của ${post.author}`}
-              />
-            </div>
-            <p className="post-content">{displayedContent}</p>
-            {isLongPost && (
-              <button
-                type="button"
-                className="expand-btn"
-                onClick={() => setExpanded((v) => !v)}
-              >
-                {expanded ? "Thu gọn" : "Xem thêm"}
-              </button>
-            )}
-          </>
-        ) : isCompact ? (
-          <div className="post-compact-body">
-            <SceneIllustration scene={post.scene} compact />
-            <div className="post-compact-text">
-              <p className="post-content">{displayedContent}</p>
-              {isLongPost && (
-                <button
-                  type="button"
-                  className="expand-btn"
-                  onClick={() => setExpanded((v) => !v)}
-                >
-                  {expanded ? "Thu gọn" : "Xem thêm"}
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            <SceneIllustration scene={post.scene} />
-            <p className="post-content">{displayedContent}</p>
-            {isLongPost && (
-              <button
-                type="button"
-                className="expand-btn"
-                onClick={() => setExpanded((v) => !v)}
-              >
-                {expanded ? "Thu gọn" : "Xem thêm"}
-              </button>
-            )}
-          </>
-        )}
       </div>
 
-      <div className="post-actions">
-        <button
-          type="button"
-          className={`action-like ${isLiked ? "is-liked" : ""}`}
-          onClick={() => onLike(post.id)}
-          aria-pressed={isLiked}
-          title={isLiked ? "Nhấn để bỏ thích" : "Nhấn để thích bài viết"}
-        >
-          <span>
-            {isLiked ? "♥ Đã thích" : "♡ Thích"} ({post.likes})
-          </span>
-        </button>
+      <p className="post-content">{displayedContent}</p>
 
+      {isLongPost && (
         <button
           type="button"
-          className={`action-comment ${showComments ? "is-open" : ""}`}
-          onClick={() => setShowComments((prev) => !prev)}
-          aria-expanded={showComments}
-          title="Xem và viết bình luận"
+          className="expand-btn"
+          onClick={() => setExpanded((v) => !v)}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H11l-4.2 3.2A.75.75 0 0 1 5.6 18.6V16H6.5A2.5 2.5 0 0 1 4 13.5v-8Z" />
-          </svg>
-          <span>{commentsList.length}</span>
+          {expanded ? "Thu gọn" : "Xem thêm"}
         </button>
+      )}
 
+      {post.image ? (
+        <div className="post-photo-wrap">
+          <img
+            className="post-photo"
+            src={post.image}
+            alt={`Hình ảnh bài viết của ${post.author}`}
+          />
+        </div>
+      ) : (
+        <PostArtwork scene={post.scene} />
+      )}
+
+      {/* #5: Thanh chọn cảm xúc (đổi cảm xúc vẫn giữ nguyên tổng lượt) */}
+      {showReactions && (
+        <div className="reaction-bar" role="group" aria-label="Chọn cảm xúc">
+          {REACTIONS.map((item) => {
+            const selected = isLiked && post.reaction === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`reaction-chip ${selected ? "is-selected" : ""}`}
+                onClick={() => onReact?.(post.id, item.id)}
+              >
+                <span aria-hidden="true">{item.emoji}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="post-actions-row">
+        <div className="post-actions-left">
+          {/* #4: Thích và bỏ thích */}
+          <button
+            type="button"
+            className={`like-pill-btn ${isLiked ? "is-liked" : ""}`}
+            onClick={() => onLike(post.id)}
+            aria-pressed={isLiked}
+            title={isLiked ? "Nhấn để bỏ thích" : "Nhấn để thích"}
+          >
+            <span aria-hidden="true">
+              {isLiked ? activeReaction.emoji : "♡"}
+            </span>
+            <span>
+              {isLiked
+                ? post.reaction === "love" || !post.reaction
+                  ? "Đã thích"
+                  : activeReaction.label
+                : "Thích"}{" "}
+              ({post.likes})
+            </span>
+          </button>
+
+          {/* #5: Nút mở thanh đổi cảm xúc */}
+          <button
+            type="button"
+            className={`icon-action-btn ${showReactions ? "is-active" : ""}`}
+            onClick={() => setShowReactions((v) => !v)}
+            aria-label="Đổi cảm xúc"
+            title="Đổi cảm xúc"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
+              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
+              <path strokeLinecap="round" d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" />
+            </svg>
+          </button>
+
+          {/* #7: Nút mở bình luận */}
+          <button
+            type="button"
+            className={`text-action-btn ${showComments ? "is-active" : ""}`}
+            onClick={() => setShowComments((v) => !v)}
+            aria-expanded={showComments}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 20c4.97 0 9-3.58 9-8s-4.03-8-9-8-9 3.58-9 8c0 2.02.84 3.87 2.22 5.28L4 21l3.9-.98C9.18 19.68 10.56 20 12 20Z"
+              />
+            </svg>
+            <span>Bình luận {commentsList.length}</span>
+          </button>
+
+          <button type="button" className="text-action-btn" title="Chia sẻ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+              />
+            </svg>
+            <span>Chia sẻ</span>
+          </button>
+        </div>
+
+        {/* #6: Nút lưu bài (Bookmark) */}
         <button
           type="button"
-          className="action-share"
-          aria-label={`Chia sẻ bài viết của ${post.author}`}
-          title="Chia sẻ"
+          className={`bookmark-btn ${isSaved ? "is-saved" : ""}`}
+          onClick={() => onToggleSave?.(post.id)}
+          aria-pressed={isSaved}
+          aria-label={isSaved ? "Bỏ lưu bài viết" : "Lưu bài viết"}
+          title={isSaved ? "Đã lưu bài viết" : "Lưu bài viết"}
         >
           <svg
             viewBox="0 0 24 24"
-            fill="none"
+            fill={isSaved ? "currentColor" : "none"}
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.9"
             aria-hidden="true"
           >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              d="M14 5l7 7-7 7M21 12H10a6 6 0 0 0-6 6v1"
+              d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16.3a.5.5 0 0 1-.8.4L12 17.5l-5.2 3.7a.5.5 0 0 1-.8-.4V4.5Z"
             />
           </svg>
         </button>
       </div>
 
+      {/* #7: Bình luận trực tiếp (Thêm và Xóa bình luận) */}
       {showComments && (
-        <div className="comments-panel">
-          {commentsList.length === 0 ? (
-            <p className="comments-empty">
-              Chưa có bình luận nào. Hãy là người đầu tiên!
-            </p>
-          ) : (
+        <div className="comments-section">
+          {commentsList.length > 0 && (
             <ul className="comments-list">
               {commentsList.map((comment) => (
-                <li key={comment.id} className="comment-item">
-                  <span className="comment-avatar" aria-hidden="true">
-                    {getInitials(comment.author)}
-                  </span>
-                  <div className="comment-bubble">
-                    <div className="comment-meta">
-                      <strong>{comment.author}</strong>
-                      <span>{comment.time}</span>
-                    </div>
+                <li key={comment.id} className="comment-row">
+                  <div className="comment-body">
+                    <strong>{comment.author}</strong>
                     <p>{comment.text}</p>
                   </div>
+                  <button
+                    type="button"
+                    className="delete-comment-btn"
+                    onClick={() => onDeleteComment?.(post.id, comment.id)}
+                    aria-label="Xóa bình luận"
+                    title="Xóa bình luận"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+                      />
+                    </svg>
+                  </button>
                 </li>
               ))}
             </ul>
           )}
 
-          <form onSubmit={handleCommentSubmit} className="comment-form" noValidate>
+          <form
+            onSubmit={handleCommentSubmit}
+            className="comment-inline-form"
+            noValidate
+          >
             <input
               type="text"
-              className="comment-author-input"
-              placeholder="Tên bạn..."
-              value={commentAuthor}
-              onChange={(e) => setCommentAuthor(e.target.value)}
-              aria-label="Tên người bình luận"
+              placeholder="Viết bình luận..."
+              value={commentText}
+              className={commentError ? "is-invalid" : ""}
+              onChange={(e) => {
+                setCommentText(e.target.value);
+                if (commentError) setCommentError("");
+              }}
+              aria-label="Viết bình luận"
             />
-            <div className="comment-input-row">
-              <input
-                type="text"
-                className={`comment-text-input ${commentError ? "is-invalid" : ""}`}
-                placeholder="Viết bình luận..."
-                value={commentText}
-                onChange={(e) => {
-                  setCommentText(e.target.value);
-                  if (commentError) setCommentError("");
-                }}
-                aria-label="Nội dung bình luận"
-              />
-              <button type="submit" className="comment-submit-btn">
-                Gửi
-              </button>
-            </div>
-            {commentError && (
-              <small className="error-text">{commentError}</small>
-            )}
+            <button
+              type="submit"
+              className="comment-send-btn"
+              aria-label="Gửi bình luận"
+              title="Gửi bình luận"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+                />
+              </svg>
+            </button>
           </form>
+          {commentError && (
+            <small className="error-text">{commentError}</small>
+          )}
         </div>
       )}
     </article>

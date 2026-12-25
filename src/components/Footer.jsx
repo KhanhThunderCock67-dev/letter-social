@@ -21,32 +21,24 @@ function Footer() {
   }
 
   return (
-    <footer className="footer">
-      <div className="footer-top">
-        <div className="footer-copy">
-          <span>© 2026 | Letters Social Mini</span>
-          <span className="footer-dot" aria-hidden="true">
-            •
-          </span>
-          <span>Uncontrolled Form (useRef)</span>
-        </div>
-
-        <form onSubmit={handleFeedbackSubmit} className="footer-feedback">
-          <input
-            ref={feedbackRef}
-            type="text"
-            placeholder="Góp ý nhanh cho lớp học..."
-            aria-label="Góp ý nhanh cho lớp học"
-          />
-          <button type="submit">Gửi góp ý</button>
-        </form>
-      </div>
+    <footer className="bottom-footer">
+      <form onSubmit={handleFeedbackSubmit} className="feedback-bar">
+        <input
+          ref={feedbackRef}
+          type="text"
+          placeholder="Góp ý nhanh cho lớp học..."
+          aria-label="Góp ý nhanh cho lớp học"
+        />
+        <button type="submit">Gửi góp ý</button>
+      </form>
 
       {notice && (
-        <p className={`footer-notice ${isError ? "is-error" : ""}`}>
+        <p className={`feedback-notice ${isError ? "is-error" : ""}`}>
           {notice}
         </p>
       )}
+
+      <p className="footer-copyright">© 2026 | Letters Social Mini</p>
     </footer>
   );
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { TOPICS } from "../data/posts";
 
 const MAX_CONTENT_LENGTH = 250;
 const MAX_IMAGE_SIZE_MB = 5;
@@ -25,7 +26,6 @@ function compressImage(file) {
         return;
       }
 
-      // Giữ nguyên GIF/SVG để không mất hiệu ứng động hoặc vector
       if (file.type === "image/gif" || file.type === "image/svg+xml") {
         resolve(dataUrl);
         return;
@@ -58,7 +58,7 @@ function compressImage(file) {
   });
 }
 
-function CreatePostForm({ onAddPost }) {
+function CreatePostForm({ onAddPost, sending = false }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
@@ -129,36 +129,35 @@ function CreatePostForm({ onAddPost }) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    // Bước 1: Khử trùng dữ liệu trước khi kiểm tra
     const cleanAuthor = sanitizeText(author);
     const cleanContent = sanitizeText(content);
 
-    // Bước 2: Xác thực dữ liệu sạch
     const validationErrors = validateForm(cleanAuthor, cleanContent);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App)
-    onAddPost({
+    // Bài 3 & 7B (Buổi 8): Chờ POST hoàn tất; chỉ reset khi gửi thành công
+    const isSuccess = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
       image,
     });
 
-    // Bước 4: Đặt lại form về trạng thái ban đầu
-    setAuthor("");
-    setTopic("React");
-    setContent("");
-    setImage("");
-    setImageName("");
-    setErrors({});
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (isSuccess !== false) {
+      setAuthor("");
+      setTopic("React");
+      setContent("");
+      setImage("");
+      setImageName("");
+      setErrors({});
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   }
 
   const isOverLimit = content.length > MAX_CONTENT_LENGTH;
@@ -169,7 +168,7 @@ function CreatePostForm({ onAddPost }) {
         <div>
           <h2>Tạo bài viết mới</h2>
           <p className="post-form-subtitle">
-            Chia sẻ ghi chú và hình ảnh học tập (tự động lưu vào trình duyệt)
+            Chia sẻ ghi chú và hình ảnh học tập với lớp Ứng dụng Web
           </p>
         </div>
         <span className="form-mode-pill">Controlled Form</span>
@@ -202,10 +201,11 @@ function CreatePostForm({ onAddPost }) {
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
             >
-              <option value="React">React</option>
-              <option value="JavaScript">JavaScript</option>
-              <option value="UI/UX">UI/UX</option>
-              <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+              {TOPICS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -272,11 +272,8 @@ function CreatePostForm({ onAddPost }) {
             </label>
           </div>
 
-          <button type="submit" className="submit-post-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" />
-            </svg>
-            <span>Đăng bài</span>
+          <button type="submit" className="submit-post-btn" disabled={sending}>
+            <span>{sending ? "Đang gửi..." : "Đăng bài"}</span>
           </button>
         </div>
       </form>
