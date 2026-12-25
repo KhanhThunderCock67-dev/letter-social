@@ -55,6 +55,7 @@ body {
   font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text-primary);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -66,15 +67,23 @@ textarea {
   font-family: inherit;
 }
 
+.app-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
 /* =========================================================
-   Top Global Navbar
+   Top Global Navbar (Fixed to top when scrolling)
    ========================================================= */
 .top-navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 40;
-  background: rgba(255, 255, 255, 0.92);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -280,7 +289,7 @@ textarea {
 .three-col-grid {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 20px 20px 36px;
+  padding: 78px 20px 36px;
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 260px;
   gap: 20px;
@@ -290,7 +299,8 @@ textarea {
 /* ---------- LEFT FLOATING SIDEBAR ---------- */
 .left-column {
   position: sticky;
-  top: 74px;
+  top: 78px;
+  min-width: 0;
 }
 
 .left-nav-card {
@@ -1237,7 +1247,8 @@ textarea {
 /* ---------- RIGHT FLOATING SIDEBAR CARDS ---------- */
 .right-column {
   position: sticky;
-  top: 74px;
+  top: 78px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1449,6 +1460,7 @@ textarea {
 @media (max-width: 1024px) {
   .top-navbar-inner {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
   }
 
   .three-col-grid {
@@ -1462,42 +1474,199 @@ textarea {
 }
 
 @media (max-width: 760px) {
+  .top-navbar-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "brand profile"
+      "search search";
+    padding: 10px 14px;
+    gap: 10px 12px;
+  }
+
+  .top-brand {
+    grid-area: brand;
+  }
+
+  .top-profile {
+    grid-area: profile;
+    gap: 6px;
+  }
+
+  .top-search {
+    grid-area: search;
+    width: 100%;
+    height: 36px;
+  }
+
   .top-username {
     display: none;
   }
 
   .three-col-grid {
-    grid-template-columns: 1fr;
-    padding: 14px 14px 32px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 116px 12px 28px;
+    gap: 14px;
   }
 
   .left-column {
-    position: static;
+    position: sticky;
+    top: 108px;
+    z-index: 38;
+    width: 100%;
+    min-width: 0;
   }
 
   .left-nav-card {
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     padding: 6px;
+    gap: 4px;
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  [data-theme="dark"] .left-nav-card {
+    background: rgba(30, 41, 59, 0.94);
+  }
+
+  .left-nav-card::-webkit-scrollbar {
+    display: none;
   }
 
   .left-nav-item {
     width: auto;
+    flex-shrink: 0;
     white-space: nowrap;
-    padding: 8px 12px;
+    padding: 8px 11px;
+    font-size: 0.82rem;
+    gap: 7px;
   }
 
   .right-column {
     grid-column: 1;
+    width: 100%;
+    min-width: 0;
   }
 
   .hero-banner {
     flex-direction: column;
     align-items: flex-start;
+    padding: 18px 16px;
+    gap: 12px;
+  }
+
+  .hero-banner h1 {
+    font-size: 1.32rem;
+  }
+
+  .hero-create-btn {
+    padding: 9px 16px;
+    font-size: 0.84rem;
+  }
+
+  .feed-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .feed-title-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .feed-filter-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .feed-filter-left {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .feed-filter-left select {
+    max-width: 100%;
+  }
+
+  .post-form-card {
+    padding: 14px;
   }
 
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .post-card {
+    padding: 14px;
+  }
+
+  .post-content {
+    font-size: 0.9rem;
+    word-break: break-word;
+  }
+
+  .reaction-bar {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    border-radius: 12px;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+
+  .reaction-chip {
+    padding: 4px 6px;
+    font-size: 0.72rem;
+  }
+
+  .post-actions-row {
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  .post-actions-left {
+    gap: 4px;
+  }
+
+  .like-pill-btn {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+
+  .text-action-btn {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .feedback-bar {
+    padding: 6px 6px 6px 12px;
+  }
+
+  .feedback-bar button {
+    padding: 8px 13px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .text-action-btn[title="Chia sẻ"] span {
+    display: none;
+  }
+
+  .reaction-chip span:last-child {
+    display: none;
+  }
+
+  .reaction-chip {
+    font-size: 0.95rem;
+    padding: 4px 10px;
   }
 }
 
@@ -1506,10 +1675,10 @@ textarea {
    ========================================================= */
 .xmas-lights {
   position: fixed;
-  top: 56px;
+  top: 58px;
   left: 0;
   right: 0;
-  z-index: 45;
+  z-index: 51;
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
@@ -1613,6 +1782,14 @@ textarea {
 
   .xmas-toggle-btn {
     padding: 0 9px;
+  }
+
+  .xmas-lights {
+    top: 103px;
+  }
+
+  .xmas-bulb:nth-child(even) {
+    display: none;
   }
 }
 
