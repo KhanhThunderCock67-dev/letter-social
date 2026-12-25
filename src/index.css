@@ -920,37 +920,91 @@ textarea {
   display: block;
 }
 
-/* #5: Reaction Strip */
-.reaction-bar {
+/* #5: Floating Reaction Popup above Like button */
+.like-popup-wrap {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 5px 8px;
+}
+
+.reaction-popup {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
   border-radius: 9999px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    0 14px 32px -10px rgba(15, 23, 42, 0.24),
+    0 4px 10px -4px rgba(15, 23, 42, 0.12);
+  white-space: nowrap;
+  transform-origin: bottom left;
+  animation: reaction-pop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+[data-theme="dark"] .reaction-popup {
+  background: #1e293b;
+  border-color: #475569;
+  box-shadow:
+    0 16px 34px -10px rgba(0, 0, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Invisible hover bridge covering the 10px gap so pointer never drops hover */
+.reaction-popup::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+}
+
+@keyframes reaction-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .reaction-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   border: 0;
   border-radius: 9999px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.14s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.14s ease, color 0.14s ease;
+}
+
+.reaction-emoji {
+  font-size: 1rem;
+  line-height: 1;
+  transition: transform 0.15s ease;
 }
 
 .reaction-chip:hover {
-  background: var(--surface);
-  transform: translateY(-1px);
+  background: var(--surface-soft);
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+.reaction-chip:hover .reaction-emoji {
+  transform: scale(1.22);
 }
 
 .reaction-chip.is-selected {
@@ -1610,18 +1664,15 @@ textarea {
     word-break: break-word;
   }
 
-  .reaction-bar {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
-    border-radius: 12px;
-    padding: 4px 6px;
+  .reaction-popup {
+    max-width: calc(100vw - 44px);
+    padding: 5px 6px;
     gap: 2px;
   }
 
   .reaction-chip {
-    padding: 4px 6px;
-    font-size: 0.72rem;
+    padding: 5px 8px;
+    font-size: 0.74rem;
   }
 
   .post-actions-row {
@@ -1655,18 +1706,23 @@ textarea {
   }
 }
 
-@media (max-width: 420px) {
-  .text-action-btn[title="Chia sẻ"] span {
+@media (max-width: 520px) {
+  .reaction-label {
     display: none;
   }
 
-  .reaction-chip span:last-child {
-    display: none;
+  .reaction-emoji {
+    font-size: 1.25rem;
   }
 
   .reaction-chip {
-    font-size: 0.95rem;
-    padding: 4px 10px;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .text-action-btn[title="Chia sẻ"] span {
+    display: none;
   }
 }
 

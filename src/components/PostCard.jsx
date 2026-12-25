@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const LONG_POST_THRESHOLD = 120;
 
@@ -142,10 +142,87 @@ function PostCard({
 
   const commentsList = Array.isArray(post.comments) ? post.comments : [];
   const [expanded, setExpanded] = useState(false);
-  const [showReactions, setShowReactions] = useState(post.id === 1);
+  const [showReactions, setShowReactions] = useState(false);
   const [showComments, setShowComments] = useState(commentsList.length > 0);
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState("");
+
+  const likeWrapRef = useRef(null);
+  const hideTimerRef = useRef(null);
+  const lastPointerTypeRef = useRef("mouse");
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showReactions) return undefined;
+    function handleOutsidePointer(e) {
+      if (likeWrapRef.current && !likeWrapRef.current.contains(e.target)) {
+        setShowReactions(false);
+      }
+    }
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () =>
+      document.removeEventListener("pointerdown", handleOutsidePointer);
+  }, [showReactions]);
+
+  function clearHideTimer() {
+    if (hideTimerRef.current) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }
+
+  function scheduleHide() {
+    clearHideTimer();
+    hideTimerRef.current = window.setTimeout(() => {
+      setShowReactions(false);
+    }, 200);
+  }
+
+  function handlePointerEnter(e) {
+    if (e.pointerType === "mouse") {
+      clearHideTimer();
+      setShowReactions(true);
+    }
+  }
+
+  function handlePointerLeave(e) {
+    if (e.pointerType === "mouse") {
+      scheduleHide();
+    }
+  }
+
+  function handleLikeClick() {
+    // Trên thiết bị cảm ứng (mobile): chạm lần đầu mở popup chọn cảm xúc; chạm lại để thích/bỏ thích
+    if (lastPointerTypeRef.current !== "mouse") {
+      if (!showReactions) {
+        setShowReactions(true);
+        return;
+      }
+      onLike(post.id);
+      setShowReactions(false);
+      return;
+    }
+
+    // Trên PC: click trực tiếp để thích/bỏ thích (hover sẽ hiện popup chọn cảm xúc)
+    clearHideTimer();
+    onLike(post.id);
+    setShowReactions(false);
+  }
+
+  function handleReactionSelect(reactionId) {
+    clearHideTimer();
+    if (isLiked && post.reaction === reactionId) {
+      onLike(post.id);
+    } else {
+      onReact?.(post.id, reactionId);
+    }
+    setShowReactions(false);
+  }
 
   const isLiked = Boolean(post.liked);
   const isSaved = Boolean(post.saved);
@@ -224,64 +301,71 @@ function PostCard({
         <PostArtwork scene={post.scene} />
       )}
 
-      {/* #5: Thanh chọn cảm xúc (đổi cảm xúc vẫn giữ nguyên tổng lượt) */}
-      {showReactions && (
-        <div className="reaction-bar" role="group" aria-label="Chọn cảm xúc">
-          {REACTIONS.map((item) => {
-            const selected = isLiked && post.reaction === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`reaction-chip ${selected ? "is-selected" : ""}`}
-                onClick={() => onReact?.(post.id, item.id)}
-              >
-                <span aria-hidden="true">{item.emoji}</span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <div className="post-actions-row">
         <div className="post-actions-left">
-          {/* #4: Thích và bỏ thích */}
-          <button
-            type="button"
-            className={`like-pill-btn ${isLiked ? "is-liked" : ""}`}
-            onClick={() => onLike(post.id)}
-            aria-pressed={isLiked}
-            title={isLiked ? "Nhấn để bỏ thích" : "Nhấn để thích"}
+          {/* #4 & #5: Nút Thích có popup cảm xúc khi hover (PC) hoặc chạm (mobile) */}
+          <div
+            ref={likeWrapRef}
+            className="like-popup-wrap"
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
           >
-            <span aria-hidden="true">
-              {isLiked ? activeReaction.emoji : "♡"}
-            </span>
-            <span>
-              {isLiked
-                ? post.reaction === "love" || !post.reaction
-                  ? "Đã thích"
-                  : activeReaction.label
-                : "Thích"}{" "}
-              ({post.likes})
-            </span>
-          </button>
+            {showReactions && (
+              <div
+                className="reaction-popup"
+                role="menu"
+                aria-label="Chọn cảm xúc"
+              >
+                {REACTIONS.map((item) => {
+                  const selected = isLiked && post.reaction === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      className={`reaction-chip ${selected ? "is-selected" : ""}`}
+                      onClick={() => handleReactionSelect(item.id)}
+                      title={item.label}
+                    >
+                      <span className="reaction-emoji" aria-hidden="true">
+                        {item.emoji}
+                      </span>
+                      <span className="reaction-label">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-          {/* #5: Nút mở thanh đổi cảm xúc */}
-          <button
-            type="button"
-            className={`icon-action-btn ${showReactions ? "is-active" : ""}`}
-            onClick={() => setShowReactions((v) => !v)}
-            aria-label="Đổi cảm xúc"
-            title="Đổi cảm xúc"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
-              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
-              <path strokeLinecap="round" d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" />
-            </svg>
-          </button>
+            <button
+              type="button"
+              className={`like-pill-btn ${isLiked ? "is-liked" : ""}`}
+              onPointerDown={(e) => {
+                lastPointerTypeRef.current = e.pointerType || "mouse";
+              }}
+              onClick={handleLikeClick}
+              aria-pressed={isLiked}
+              aria-haspopup="menu"
+              aria-expanded={showReactions}
+              title={
+                isLiked
+                  ? "Rê chuột để đổi cảm xúc · Nhấn để bỏ thích"
+                  : "Rê chuột để chọn cảm xúc · Nhấn để thích"
+              }
+            >
+              <span aria-hidden="true">
+                {isLiked ? activeReaction.emoji : "♡"}
+              </span>
+              <span>
+                {isLiked
+                  ? post.reaction === "love" || !post.reaction
+                    ? "Đã thích"
+                    : activeReaction.label
+                  : "Thích"}{" "}
+                ({post.likes})
+              </span>
+            </button>
+          </div>
 
           {/* #7: Nút mở bình luận */}
           <button
