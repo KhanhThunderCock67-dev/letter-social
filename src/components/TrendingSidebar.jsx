@@ -1,16 +1,5 @@
 import { TOPICS } from "../data/posts";
 
-const HIGHLIGHTS = [
-  { num: 1, kind: "red", title: "Tạo bài viết", desc: "Ẩn và hiện biểu mẫu bằng state." },
-  { num: 2, kind: "red", title: "Bộ lọc kết hợp", desc: "Lọc theo chủ đề và trạng thái đã thích." },
-  { num: 3, kind: "purple", title: "Bộ đếm X/Y", desc: "Cập nhật số bài hiển thị sau khi lọc." },
-  { num: 4, kind: "red", title: "Thích và bỏ thích", desc: "Bấm lần nữa để giảm lượt thích." },
-  { num: 5, kind: "purple", title: "Đổi cảm xúc", desc: "Đổi cảm xúc vẫn giữ nguyên tổng lượt." },
-  { num: 6, kind: "purple", title: "Lưu bài", desc: "Mở mục Đã lưu để xem lại." },
-  { num: 7, kind: "purple", title: "Bình luận", desc: "Thêm và xóa bình luận trên từng bài." },
-  { num: 8, kind: "red", title: "Góp ý nhanh", desc: "Đọc nội dung bằng useRef khi gửi." },
-];
-
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "LS";
@@ -95,30 +84,6 @@ function TrendingSidebar({
             );
           })}
         </div>
-      </section>
-
-      {/* Khối 3: Điểm nổi bật */}
-      <section className="side-card">
-        <h2 className="side-card-title">Điểm nổi bật</h2>
-        <p className="highlights-legend">
-          Đỏ · Bài thực hành
-          <br />
-          Tím · Phần mở rộng
-        </p>
-
-        <ol className="highlights-list">
-          {HIGHLIGHTS.map((item) => (
-            <li key={item.num} className="highlight-item">
-              <span className={`highlight-num is-${item.kind}`}>
-                {item.num}
-              </span>
-              <div>
-                <strong>{item.title}</strong>
-                <p>{item.desc}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
 
         <button
           type="button"
