@@ -1291,11 +1291,48 @@ textarea {
   color: var(--red);
 }
 
-.footer-copyright {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: 0.76rem;
+.footer-meta-bar {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.footer-copyright {
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.footer-meta-sep {
+  opacity: 0.6;
+}
+
+.footer-github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-weight: 700;
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.footer-github-link:hover {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.footer-github-link svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
 /* ---------- RIGHT FLOATING SIDEBAR CARDS ---------- */
