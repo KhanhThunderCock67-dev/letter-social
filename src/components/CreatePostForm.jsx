@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { TOPICS } from "../data/posts";
+import MapView from "./MapView";
 
 const MAX_CONTENT_LENGTH = 250;
 const MAX_IMAGE_SIZE_MB = 5;
@@ -58,12 +59,18 @@ function compressImage(file) {
   });
 }
 
-function CreatePostForm({ onAddPost, sending = false }) {
+function CreatePostForm({
+  onAddPost,
+  sending = false,
+  location = null,
+  onLocationChange,
+}) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
   const [image, setImage] = useState("");
   const [imageName, setImageName] = useState("");
+  const [showMapPicker, setShowMapPicker] = useState(false);
   const [errors, setErrors] = useState({});
   const fileInputRef = useRef(null);
 
@@ -141,12 +148,13 @@ function CreatePostForm({ onAddPost, sending = false }) {
       return;
     }
 
-    // Bài 3 & 7B (Buổi 8): Chờ POST hoàn tất; chỉ reset khi gửi thành công
+    // Chờ POST hoàn tất; chỉ reset khi gửi thành công
     const isSuccess = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
       image,
+      location,
     });
 
     if (isSuccess !== false) {
@@ -155,6 +163,7 @@ function CreatePostForm({ onAddPost, sending = false }) {
       setContent("");
       setImage("");
       setImageName("");
+      setShowMapPicker(false);
       setErrors({});
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -168,7 +177,7 @@ function CreatePostForm({ onAddPost, sending = false }) {
         <div>
           <h2>Tạo bài viết mới</h2>
           <p className="post-form-subtitle">
-            Chia sẻ ghi chú và hình ảnh học tập với lớp Ứng dụng Web
+            Chia sẻ ghi chú, hình ảnh và vị trí Mapbox với lớp Ứng dụng Web
           </p>
         </div>
         <span className="form-mode-pill">Controlled Form</span>
@@ -234,6 +243,47 @@ function CreatePostForm({ onAddPost, sending = false }) {
           )}
         </div>
 
+        {location && (
+          <div className="attached-location-banner">
+            <span>
+              📍 <strong>Vị trí đính kèm:</strong>{" "}
+              {location.placeName
+                ? `${location.placeName} (${location.lat.toFixed(4)}, ${location.lng.toFixed(4)})`
+                : `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`}
+            </span>
+            <button
+              type="button"
+              className="remove-location-btn"
+              onClick={() => onLocationChange?.(null)}
+            >
+              Bỏ vị trí
+            </button>
+          </div>
+        )}
+
+        {showMapPicker && (
+          <div className="form-map-picker">
+            <div className="form-map-picker-head">
+              <span>Nhấn vào bản đồ hoặc tìm địa điểm để gắn vào bài viết</span>
+              <button
+                type="button"
+                className="form-map-done-btn"
+                onClick={() => setShowMapPicker(false)}
+              >
+                Xong
+              </button>
+            </div>
+            <MapView
+              compact
+              initialCenter={
+                location ? [location.lng, location.lat] : undefined
+              }
+              initialZoom={location ? 13 : 11}
+              onLocationChange={(loc) => onLocationChange?.(loc)}
+            />
+          </div>
+        )}
+
         {image && (
           <div className="image-preview">
             <img src={image} alt={`Xem trước ${imageName}`} />
@@ -253,23 +303,40 @@ function CreatePostForm({ onAddPost, sending = false }) {
         {errors.image && <small className="error-text">{errors.image}</small>}
 
         <div className="form-actions">
-          <div className="upload-trigger-wrap">
-            <input
-              ref={fileInputRef}
-              id="post-image"
-              type="file"
-              accept="image/*"
-              className="sr-only-input"
-              onChange={handleImageChange}
-            />
-            <label htmlFor="post-image" className="upload-image-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <circle cx="8.5" cy="9.5" r="1.5" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="m21 15-4.5-4.5L7 20" />
-              </svg>
-              <span>{image ? "Đổi hình ảnh" : "Thêm hình ảnh"}</span>
-            </label>
+          <div className="form-media-actions">
+            <div className="upload-trigger-wrap">
+              <input
+                ref={fileInputRef}
+                id="post-image"
+                type="file"
+                accept="image/*"
+                className="sr-only-input"
+                onChange={handleImageChange}
+              />
+              <label htmlFor="post-image" className="upload-image-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 15-4.5-4.5L7 20" />
+                </svg>
+                <span>{image ? "Đổi hình ảnh" : "Thêm hình ảnh"}</span>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              className={`attach-map-btn ${showMapPicker || location ? "is-active" : ""}`}
+              onClick={() => setShowMapPicker((v) => !v)}
+            >
+              <span aria-hidden="true">📍</span>
+              <span>
+                {showMapPicker
+                  ? "Ẩn bản đồ"
+                  : location
+                    ? "Đổi vị trí"
+                    : "Thêm vị trí"}
+              </span>
+            </button>
           </div>
 
           <button type="submit" className="submit-post-btn" disabled={sending}>

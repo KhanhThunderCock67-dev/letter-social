@@ -136,6 +136,11 @@ function App() {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+
+  // Buổi 9: State Bản đồ Mapbox & gắn vị trí vào bài đăng
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedLocation, setAttachedLocation] = useState(null);
   console.log("Render App");
 
   useEffect(() => {
@@ -201,6 +206,7 @@ function App() {
         time: `${getCurrentTime()} · Vừa đăng`,
         content: newPostData.content,
         image: newPostData.image || "",
+        location: newPostData.location || attachedLocation || null,
         likes: 0,
         liked: false,
         reaction: "like",
@@ -210,6 +216,7 @@ function App() {
       };
 
       setPosts((current) => [localPost, ...current]);
+      setAttachedLocation(null);
       setShowForm(false);
       setShowFeed(true);
       setSelectedTopic("Tất cả");
@@ -443,7 +450,12 @@ function App() {
                   {sendError}
                 </p>
               )}
-              <CreatePostForm onAddPost={handleAddPost} sending={sending} />
+              <CreatePostForm
+                onAddPost={handleAddPost}
+                sending={sending}
+                location={attachedLocation}
+                onLocationChange={setAttachedLocation}
+              />
             </div>
           )}
 
@@ -561,8 +573,19 @@ function App() {
             </div>
           )}
 
-          {/* #8: Góp ý nhanh ở cuối trang (Uncontrolled Form với useRef) */}
-          <Footer />
+          {/* #8 & Buổi 9: Bản đồ Mapbox + Góp ý nhanh ở Footer */}
+          <Footer
+            showMap={showMap}
+            onToggleMap={() => setShowMap((v) => !v)}
+            selectedLocation={selectedLocation}
+            onLocationChange={setSelectedLocation}
+            onUseLocation={() => {
+              if (!selectedLocation) return;
+              setAttachedLocation(selectedLocation);
+              setShowForm(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         </main>
 
         {/* Cột phải */}

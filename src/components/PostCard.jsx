@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import MapView from "./MapView";
 
 const LONG_POST_THRESHOLD = 120;
 
@@ -144,6 +145,8 @@ function PostCard({
   const [expanded, setExpanded] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
   const [showComments, setShowComments] = useState(commentsList.length > 0);
+  const [showInteractiveMap, setShowInteractiveMap] = useState(false);
+  const [staticMapFailed, setStaticMapFailed] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState("");
 
@@ -235,6 +238,14 @@ function PostCard({
       ? post.content
       : post.content.slice(0, LONG_POST_THRESHOLD) + "...";
 
+  const mapToken = import.meta.env.VITE_MAPBOX_TOKEN?.trim() || "";
+  const hasMapToken =
+    Boolean(mapToken) && !mapToken.includes("DAN_TOKEN_PUBLIC_CUA_BAN");
+  const staticMapUrl =
+    post.location && hasMapToken
+      ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s+e63946(${post.location.lng},${post.location.lat})/${post.location.lng},${post.location.lat},13,0/640x240@2x?access_token=${mapToken}`
+      : "";
+
   function handleCommentSubmit(e) {
     e.preventDefault();
     const cleanText = sanitizeComment(commentText);
@@ -289,6 +300,61 @@ function PostCard({
         </button>
       )}
 
+      {post.location && (
+        <div className="post-map-card">
+          <div className="post-map-card-head">
+            <div className="post-map-label">
+              <span aria-hidden="true">📍</span>
+              <div>
+                <strong>
+                  {post.location.placeName || "Có vị trí đính kèm"}
+                </strong>
+                <span>
+                  {post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`post-map-toggle ${showInteractiveMap ? "is-open" : ""}`}
+              onClick={() => setShowInteractiveMap((v) => !v)}
+            >
+              {showInteractiveMap ? "Thu gọn bản đồ" : "Bản đồ tương tác"}
+            </button>
+          </div>
+
+          {showInteractiveMap ? (
+            <MapView
+              readOnly
+              compact
+              showGeocoder={false}
+              initialCenter={[post.location.lng, post.location.lat]}
+              initialZoom={14}
+            />
+          ) : (
+            staticMapUrl &&
+            !staticMapFailed && (
+              <button
+                type="button"
+                className="post-static-map-btn"
+                onClick={() => setShowInteractiveMap(true)}
+                title="Nhấn để mở bản đồ Mapbox tương tác"
+              >
+                <img
+                  src={staticMapUrl}
+                  alt={`Bản đồ vị trí bài viết của ${post.author}`}
+                  loading="lazy"
+                  onError={() => setStaticMapFailed(true)}
+                />
+                <span className="post-static-map-hint">
+                  Nhấn để phóng to / tương tác bản đồ
+                </span>
+              </button>
+            )
+          )}
+        </div>
+      )}
+
       {post.image ? (
         <div className="post-photo-wrap">
           <img
@@ -298,7 +364,7 @@ function PostCard({
           />
         </div>
       ) : (
-        <PostArtwork scene={post.scene} />
+        !post.location && <PostArtwork scene={post.scene} />
       )}
 
       <div className="post-actions-row">
